@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay — Private Doorway</title>
+    <style>
+      :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f3ed; color: #173b40; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: linear-gradient(135deg, #f5f3ed, #eaf0eb); padding: 24px; }
+      main { width: min(640px, 100%); padding: 40px; border: 1px solid #d6ded7; border-radius: 20px; background: rgba(255,255,255,.86); box-shadow: 0 24px 80px rgba(23,59,64,.12); }
+      .mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: #208c73; color: white; font-size: 20px; }
+      .eyebrow { margin: 22px 0 10px; color: #4e7773; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
+      h1 { margin: 0; font-size: clamp(30px, 6vw, 48px); line-height: 1.02; letter-spacing: -.04em; }
+      p { color: #5c7371; line-height: 1.6; }
+      label { display: block; margin-top: 18px; font-size: 12px; font-weight: 600; color: #395a58; text-transform: uppercase; letter-spacing: .08em; }
+      input { width: 100%; margin-top: 6px; padding: 13px 15px; border: 1px solid #c8d4cd; border-radius: 10px; background: #fbfcf9; color: #173b40; font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; outline: none; }
+      input:focus { border-color: #208c73; box-shadow: 0 0 0 4px rgba(32,140,115,.12); }
+      button { margin-top: 18px; width: 100%; padding: 14px 18px; border: 0; border-radius: 10px; background: #208c73; color: white; font-size: 15px; font-weight: 700; cursor: pointer; }
+      button:hover { background: #1a7661; }
+      #error { min-height: 20px; margin-top: 10px; color: #b7443d; font-size: 13px; }
+      .note { margin-top: 22px; padding-top: 16px; border-top: 1px solid #dbe3dc; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark">◉</div>
+      <div class="eyebrow">Relay · Standalone HTML Launcher</div>
+      <h1>Open a site through Relay.</h1>
+      <p>Enter your running Relay host URL and the public website you want to open in an isolated remote browser session.</p>
+      <form id="relay-form">
+        <label for="relay-host">Relay Host URL</label>
+        <input id="relay-host" type="url" placeholder="https://your-relay-host.trycloudflare.com" required />
+        <label for="target-url">Destination Website (optional)</label>
+        <input id="target-url" type="url" placeholder="https://example.com" />
+        <button type="submit">Open Relay</button>
+      </form>
+      <div id="error" role="alert"></div>
+      <p class="note">Your Relay host URL is saved locally in this browser for convenience. Keep your Windows or Mac Relay host running while browsing.</p>
+    </main>
+    <script>
+      const hostInput = document.getElementById("relay-host");
+      const targetInput = document.getElementById("target-url");
+      const errorEl = document.getElementById("error");
+      const savedHost = localStorage.getItem("relay_host_url");
+      if (savedHost) hostInput.value = savedHost;
+      document.getElementById("relay-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        errorEl.textContent = "";
+        try {
+          const host = new URL(hostInput.value.trim());
+          if (!["http:", "https:"].includes(host.protocol)) throw new Error("Use an HTTP or HTTPS Relay host URL.");
+          localStorage.setItem("relay_host_url", host.origin);
+          const rawTarget = targetInput.value.trim();
+          const dest = new URL(host.origin + "/");
+          if (rawTarget) {
+            const normalized = /^https?:\/\//i.test(rawTarget) ? rawTarget : "https://" + rawTarget;
+            new URL(normalized);
+            dest.searchParams.set("url", normalized);
+          }
+          window.location.href = dest.toString();
+        } catch (err) {
+          errorEl.textContent = err.message || "Enter a valid URL.";
+        }
+      });
+    </script>
+  </body>
+</html>
